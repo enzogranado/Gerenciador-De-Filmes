@@ -5,6 +5,9 @@ const express = require("express");
 const app = express();
 const cors = require ('cors')
 const mongoose = require ('mongoose')
+const bcrypt = require('bcrypt')
+const uniqueValidator = require('mongoose-unique-validator')
+const jwt = require('jsonwebtoken')
 app.use(express.json());
 app.use(cors())
 
@@ -27,6 +30,14 @@ const Filme = mongoose.model ("Filme", mongoose.Schema({
  sinopse: {type: String}
  }))
 
+ // vamos criar um schema para o usuário:
+ const usuarioSchema = mongoose.Schema({
+  login: {type: String, required:true, unique: true},
+  password: {type:String, required: true}
+ })
+ usuarioSchema.plugin(uniqueValidator)
+ const Usuario = mongoose.model("Usuario", usuarioSchema)
+
 // vamos fazer um requisição para pegar os filmes
 app.get("/filmes",  async (req, res) => {
   const filmes = await Filme.find()
@@ -45,6 +56,63 @@ app.post("/filmes", async (req, res) => {
  const filmes = await Filme.find()
   res.json(filmes)
 });
+
+app.post("/signup", async (req,res) =>{
+  try{
+    const login = req.body.login
+  const password = req.body.password
+  const criptografada = await bcrypt.hash(password, 10)
+  const usuario = new Usuario({
+    login:login,
+    password: criptografada
+  })
+  const respMongo = await usuario.save()
+  console.log(respMongo)
+  } catch (error){
+    console.log(error)
+    res.status(201).end
+  } 
+})
+
+// app.post("/login", async (req, res) =>{
+//   const login = req.body.login 
+//   const password = require.body.password
+//   //tentamos encontrar no MongoDB
+//   const u = await Usuario.findOne({login: req.body.login})
+//   if(!u){
+//      //senão foi encontrado, encerra por aqui com código 401
+//      return res.status(401).json({mensagem: "login inválido"})
+//   }
+//   //se foi encontrado, comparamos a senha, após descriptográ-la
+//  const senhaValida = await bcrypt.compare(password, u.password)
+//  if(!senhaValida){
+//   return res.status(401).json({mensagem: "senha inválida"})
+//  }
+//   res.end()
+// })
+
+app.post('/login', async (req, res) => {
+ //login/senha que o usuário enviou
+ const login = req.body.login
+ const password = req.body.password
+ //tentamos encontrar no MongoDB
+ const u = await Usuario.findOne({login: req.body.login})
+ if(!u){
+ //senão foi encontrado, encerra por aqui com código 401
+ return res.status(401).json({mensagem: "login inválido"})
+ }
+ //se foi encontrado, comparamos a senha, após descriptográ-la
+ const senhaValida = await bcrypt.compare(password, u.password)
+ if (!senhaValida){
+ return res.status(401).json({mensagem: "senha inválida"})
+ }
+ const token =  jwt.sign(
+  {login:login},
+  "chave-secreta",
+  {expiresIn: "1h"}
+ )
+ res.status(200).json({token:token})
+ })
 
  async function conectarAoMongoDB() {
  await
