@@ -87,7 +87,20 @@ async function cadastrarUsuario() {
         );
         modalCadastro.hide();
       }, 2000);
-    } catch (error) {}
+    } catch (error) {
+      let alert = document.querySelector(".alert-modal-cadastro");
+      alert.innerHTML = "Não foi possível cadastrar";
+      alert.classList.add("show", "alert-danger");
+      alert.classList.remove("d-none", "alert-success");
+      setTimeout(() => {
+        alert.classList.remove("show");
+        alert.classList.add("d-none");
+        let modalCadastro = bootstrap.Modal.getInstance(
+          document.querySelector("#modalCadastro")
+        );
+        modalCadastro.hide();
+      }, 2000);
+    }
   } else {
     let alert = document.querySelector(".alert-modal-cadastro");
     alert.innerHTML = "Jovem, preencha todos os campos";
